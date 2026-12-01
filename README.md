@@ -32,7 +32,7 @@ Or manually:
 
 ### Manual
 
-Copy `custom_components/enode` into your Home Assistant `config/custom_components/` folder and restart.
+Copy `custom_components/cs_enode` into your Home Assistant `config/custom_components/` folder and restart.
 
 ## Configuration
 
@@ -54,7 +54,11 @@ Enable debug logging:
 ```yaml
 logger:
   logs:
-    custom_components.enode: debug
+    custom_components.cs_enode: debug
 ```
 
 Then reproduce the problem and attach the log to an [issue](https://github.com/Converging-Systems/ha-enode/issues).
+
+## License
+
+[MIT](LICENSE)
