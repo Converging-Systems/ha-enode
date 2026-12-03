@@ -14,6 +14,11 @@ import aiohttp
 from homeassistant.core import HomeAssistant
 
 from .const import (
+    FAN_CMD_DIRECTION,
+    FAN_CMD_OFF,
+    FAN_CMD_ON,
+    FAN_CMD_SPEED,
+    FAN_SPEED_MAX,
     BRIGHTNESS_MAX,
     DEFAULT_DEVICES_PATH,
     DEVICES_PATH_FALLBACKS,
@@ -546,6 +551,33 @@ class EnodeGatewayClient:
         """Set saturation (0-240). SAT in spec."""
         value = max(0, min(SATURATION_MAX, value))
         cmd = self._build_telnet_command(address, device_class, "SAT", value)
+        await self.async_send_telnet_command(cmd, address)
+
+    async def async_fan_turn_on(self, address: str, device_class: str) -> None:
+        """Turn a fan on at its last speed."""
+        cmd = self._build_telnet_command(address, device_class, FAN_CMD_ON)
+        await self.async_send_telnet_command(cmd, address)
+
+    async def async_fan_turn_off(self, address: str, device_class: str) -> None:
+        """Turn a fan off."""
+        cmd = self._build_telnet_command(address, device_class, FAN_CMD_OFF)
+        await self.async_send_telnet_command(cmd, address)
+
+    async def async_fan_set_speed(
+        self, address: str, device_class: str, speed: int
+    ) -> None:
+        """Set fan speed (0-240)."""
+        speed = max(0, min(FAN_SPEED_MAX, speed))
+        cmd = self._build_telnet_command(address, device_class, FAN_CMD_SPEED, speed)
+        await self.async_send_telnet_command(cmd, address)
+
+    async def async_fan_set_direction(
+        self, address: str, device_class: str, direction: str
+    ) -> None:
+        """Set fan direction (UP or DOWN)."""
+        cmd = self._build_telnet_command(
+            address, device_class, FAN_CMD_DIRECTION, direction
+        )
         await self.async_send_telnet_command(cmd, address)
 
     async def close(self) -> None:

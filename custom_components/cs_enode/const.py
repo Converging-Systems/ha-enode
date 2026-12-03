@@ -45,3 +45,17 @@ SSDP_NT = "urn:schemas-upnp-org:device:eNode:2"
 SSDP_RECOVERY_DELAY_SECONDS = 3
 # Ignore duplicate NOTIFY announcements within this window
 SSDP_REFRESH_DEBOUNCE_SECONDS = 30
+
+# Fans (discover.json: CATEGORY "fan", CONTROL "FAN", STATUS ON / SPEED 0-240 / DIRECTION UP|DOWN)
+CATEGORY_FAN = "fan"
+CONTROL_FAN = "FAN"
+FAN_SPEED_MAX = 240
+FAN_DIRECTION_UP = "UP"
+FAN_DIRECTION_DOWN = "DOWN"
+# Telnet command words for fans, sent as  #<ADDRESS>.<CLASS>=<CMD>[,<value>];
+# e.g. #1.33.0.FAN=SPEED,120;   #1.33.0.FAN=DIRECTION,UP;
+# Change these if the gateway protocol uses different words.
+FAN_CMD_ON = "ON"
+FAN_CMD_OFF = "OFF"
+FAN_CMD_SPEED = "SPEED"
+FAN_CMD_DIRECTION = "DIRECTION"

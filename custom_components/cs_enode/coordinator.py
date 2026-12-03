@@ -212,6 +212,33 @@ class EnodeDataUpdateCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
             raise UpdateFailed(f"Cannot reach gateway: {err}") from err
 
     @callback
+    @staticmethod
+    def _as_int(value: Any) -> int | None:
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return None
+
+    @callback
+    def async_apply_optimistic_status(
+        self, address: str, updates: dict[str, Any]
+    ) -> None:
+        """Apply an assumed state right after a command and notify entities.
+
+        Feedback for this device is ignored briefly so the gateway's echo of the
+        old state doesn't make the UI flicker.
+        """
+        status: dict[str, Any] = {}
+        for device in self.data or []:
+            if device.get("ADDRESS") == address:
+                status = dict(device.get("STATUS") or {})
+                status.update(updates)
+                device["STATUS"] = status
+                break
+        self._device_status_cache[address] = status
+        self.record_command_sent(address)
+        self.async_set_updated_data(self.data)
+
     def record_command_sent(self, address: str) -> None:
         """Record that a command was sent to a device."""
         self._last_command_time[address] = time.monotonic()
@@ -232,9 +259,26 @@ class EnodeDataUpdateCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
 
         _LOGGER.debug("Looking for device with label=%s (zone=%s)", label, zone)
 
-        # Find matching device by label (zone may not match during init)
+        # Find matching device by label (zone may not match during init).
+        # Labels can repeat across zones and device types (a "Study" light and a
+        # "Study" fan), so narrow by zone, then by the kind of values reported.
+        candidates = [d for d in self.data or [] if d.get("LABEL") == label]
+        if len(candidates) > 1 and zone:
+            in_zone = [d for d in candidates if d.get("ZONE") == zone]
+            candidates = in_zone or candidates
+        if len(candidates) > 1:
+            if "SPEED" in feedback or "DIRECTION" in feedback:
+                wanted = "fan"
+            elif any(k in feedback for k in ("BRIGHTNESS", "HUE", "SATURATION", "TEMPERATURE", "TEMP")):
+                wanted = "light"
+            else:
+                wanted = None
+            if wanted:
+                typed = [d for d in candidates if d.get("CATEGORY") == wanted]
+                candidates = typed or candidates
+
         matched = False
-        for device in self.data or []:
+        for device in candidates:
             device_zone = device.get("ZONE")
             device_label = device.get("LABEL")
             
@@ -336,6 +380,21 @@ class EnodeDataUpdateCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
                     )
                     if status.get("TEMPERATURE") != new_temp:
                         status["TEMPERATURE"] = new_temp
+                        status_changed = True
+
+                if "SPEED" in feedback:
+                    try:
+                        new_speed = int(feedback["SPEED"])
+                    except (TypeError, ValueError):
+                        new_speed = None
+                    if new_speed is not None and self._as_int(status.get("SPEED")) != new_speed:
+                        status["SPEED"] = new_speed
+                        status_changed = True
+
+                if "DIRECTION" in feedback:
+                    new_direction = str(feedback["DIRECTION"]).upper()
+                    if status.get("DIRECTION") != new_direction:
+                        status["DIRECTION"] = new_direction
                         status_changed = True
 
                 # Only update if something actually changed

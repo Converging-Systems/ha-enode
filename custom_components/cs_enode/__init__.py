@@ -42,7 +42,7 @@ _LOGGER = logging.getLogger(__name__)
 
 type EnodeConfigEntry = ConfigEntry[EnodeDataUpdateCoordinator]
 
-PLATFORMS = ["light"]
+PLATFORMS = ["fan", "light"]
 
 
 async def _async_setup_ssdp(hass: HomeAssistant) -> None:

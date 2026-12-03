@@ -3,19 +3,20 @@
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz/docs/faq/custom_repositories)
 [![Validate](https://github.com/Converging-Systems/ha-enode/actions/workflows/validate.yml/badge.svg)](https://github.com/Converging-Systems/ha-enode/actions/workflows/validate.yml)
 
-Local control of lights behind a Converging Systems **e-Node** gateway.
+Local control of lights and fans behind a Converging Systems **e-Node** gateway.
 
 ## Features
 
 - Automatic discovery of gateways via SSDP
 - Setup and options entirely from the UI (no YAML)
-- On/off and dimming, tunable white (CCT), colour (HSV) and colour + tunable white
+- Lights: on/off and dimming, tunable white (CCT), colour (HSV) and colour + tunable white
+- Fans: on/off, variable speed and airflow direction (down = forward, up = reverse)
 - Instant state updates through the gateway's Telnet feedback channel, with HTTP polling as backup
 - Automatic recovery when the gateway reboots
 
 ## Requirements
 
-- Home Assistant 2025.8 or newer
+- Home Assistant 2025.8 or newer (2026.3 or newer to show the integration icon)
 - An e-Node gateway on the same network, with its HTTP and Telnet ports reachable
 
 ## Installation
