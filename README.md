@@ -46,7 +46,7 @@ Discovered gateways appear under **Settings → Devices & services**. To add one
 | Telnet port | 23 | Used for control and live feedback |
 | Telnet username | `Telnet 1` | Response to the gateway's `user` prompt |
 | Telnet password | `Password 1` | Response to the gateway's `Password` prompt |
-| Devices path | `/devices.json` | Change only if your gateway serves the list elsewhere (e.g. `/api/devices`); also editable later under **Configure** |
+| Devices path | `/discover.json` | Change only if your gateway serves the list elsewhere (e.g. `/api/devices`); also editable later under **Configure** |
 
 ## Troubleshooting
 
