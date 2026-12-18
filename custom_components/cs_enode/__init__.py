@@ -17,6 +17,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
 from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.helpers import aiohttp_client
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
 from homeassistant.helpers.typing import ConfigType
 
@@ -43,7 +44,8 @@ _LOGGER = logging.getLogger(__name__)
 type EnodeConfigEntry = ConfigEntry[EnodeDataUpdateCoordinator]
 
 PLATFORMS = ["fan", "light"]
-
+# Set up from the UI only; no YAML options.
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 async def _async_setup_ssdp(hass: HomeAssistant) -> None:
     """Register SSDP listeners once for all configured gateways."""
