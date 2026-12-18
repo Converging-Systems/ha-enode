@@ -18,6 +18,7 @@ Local control of lights and fans behind a Converging Systems **e-Node** gateway.
 
 - Home Assistant 2025.8 or newer (2026.3 or newer to show the integration icon)
 - An e-Node gateway on the same network, with its HTTP and Telnet ports reachable
+- An e-Node with firmware greater than 3.X.X and hardware greater that 5.7
 
 ## Installation
 
