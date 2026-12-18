@@ -1,7 +1,8 @@
 {
   "domain": "cs_enode",
   "name": "E-Node lighting gateway",
-  "codeowners": ["@Converging-Systems"],
+  "categories": ["lighting.lighting_systems", "climate.fans_ventilation"],
+  "codeowners": ["@Converging-Systems","@colin713"],
   "config_flow": true,
   "dependencies": ["ssdp"],
   "documentation": "https://github.com/Converging-Systems/ha-enode",
