@@ -60,7 +60,7 @@ class EnodeDataUpdateCoordinator(DataUpdateCoordinator[list[dict[str, Any]]]):
 
     def needs_recovery_refresh(self) -> bool:
         """Return True when gateway state should be refreshed from the network."""
-        return self._gateway_offline or not self.last_update_successful
+        return self._gateway_offline or not self.last_update_success
 
     async def async_handle_ssdp_announcement(
         self, service_info: SsdpServiceInfo, change: SsdpChange

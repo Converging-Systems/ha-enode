@@ -100,8 +100,8 @@ async def _async_telnet_send_command(
 ) -> None:
     """Send a single Telnet command (connect, auth, send, disconnect). Async."""
     reader, writer = await _async_telnet_connect_and_auth(host, port, username, password)
-    logger.info("send command")
     try:
+        _LOGGER.debug("Sending one-off Telnet command to %s:%s: %s", host, port, command)
         # Send command
         writer.write(command.encode("ascii") + b"\r\n")
         await writer.drain()
@@ -135,6 +135,11 @@ async def _fetch_devices_at_path(
             if not body or not body.strip():
                 return None
             data = json.loads(body.decode("utf-8", errors="replace"))
+    except TimeoutError as err:
+        # aiohttp's total timeout raises TimeoutError, not ClientError. A gateway
+        # that doesn't answer won't answer the fallback paths either, so report
+        # it as offline now instead of waiting out every path.
+        raise CannotConnect(f"Gateway at {host}:{port} did not respond") from err
     except (aiohttp.ClientError, json.JSONDecodeError):
         return None
 
@@ -299,6 +304,8 @@ async def _fetch_enode_mkiv_devices(
         _LOGGER.debug("Converted %d e-Node MKIV controls to devices", len(devices))
         return devices if devices else None
         
+    except TimeoutError as err:
+        raise CannotConnect(f"Gateway at {host}:{port} did not respond") from err
     except (aiohttp.ClientError, json.JSONDecodeError) as err:
         _LOGGER.debug("Failed to fetch e-Node MKIV devices: %s", err)
         return None
@@ -607,7 +614,14 @@ class EnodeGatewayClient:
             return
 
         self._feedback_reconnect_enabled = True
+        await self._async_open_feedback_connection()
 
+    async def _async_open_feedback_connection(self) -> None:
+        """Open the feedback connection and start the listener task.
+
+        Unlike async_start_feedback_listener, this never re-enables reconnects,
+        so a reconnect attempt can't undo a stop that happened in the meantime.
+        """
         try:
             self._feedback_reader, self._feedback_writer = (
                 await asyncio.open_connection(self._host, self._telnet_port)
@@ -740,7 +754,9 @@ class EnodeGatewayClient:
                     pass
             self._feedback_reader = None
             self._feedback_writer = None
-            self._feedback_task = None
+            # Keep self._feedback_task pointing at this task until the reconnect
+            # is done, so async_stop_feedback_listener can still cancel it while
+            # it waits below.
 
             if not self._feedback_reconnect_enabled:
                 _LOGGER.debug("Feedback listener stopped, not reconnecting")
@@ -749,8 +765,12 @@ class EnodeGatewayClient:
             # Attempt to reconnect after a short delay
             _LOGGER.debug("Feedback listener loop ended, will reconnect in 5 seconds")
             await asyncio.sleep(5)
+            # A stop may have happened during the wait.
+            if not self._feedback_reconnect_enabled:
+                _LOGGER.debug("Feedback listener stopped during reconnect delay")
+                return
             try:
-                await self.async_start_feedback_listener()
+                await self._async_open_feedback_connection()
             except Exception as err:
                 _LOGGER.debug("Failed to reconnect feedback listener: %s - will retry on next poll", err)
 

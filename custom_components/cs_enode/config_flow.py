@@ -16,6 +16,11 @@ from homeassistant.config_entries import (
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
 from homeassistant.core import callback
 from homeassistant.helpers import aiohttp_client, config_validation as cv
+from homeassistant.helpers.selector import (
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
+)
 from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
 import aiohttp
 
@@ -32,6 +37,9 @@ from .const import (
 )
 from .client import async_fetch_devices, async_test_telnet_auth
 from .errors import CannotConnect, InvalidAuth
+
+# Masked input with a show/hide toggle, so the Telnet password isn't on screen.
+_PASSWORD_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
 # User-visible error messages (also in strings.json; used here so UI always shows text)
 _ERROR_CANNOT_CONNECT = "Failed to connect to the gateway. Check host and ports."
@@ -156,15 +164,11 @@ class EnodeConfigFlow(ConfigFlow, domain=DOMAIN):
 
         unique_id = discovery_info.ssdp_usn
         await self.async_set_unique_id(unique_id)
-        self._abort_if_unique_id_configured(
-            updates={
-                CONF_HOST: host,
-                CONF_HTTP_PORT: self._discovered_http_port,
-                CONF_TELNET_PORT: DEFAULT_TELNET_PORT,
-                CONF_USERNAME: DEFAULT_USERNAME,
-                CONF_PASSWORD: DEFAULT_PASSWORD,
-            }
-        )
+        # Already set up: follow the gateway if its IP changed, but keep the
+        # user's ports and Telnet login. The port in the SSDP LOCATION URL belongs
+        # to the UPnP description server and is 80 when the URL has none, so it
+        # isn't reliable enough to overwrite a stored HTTP port.
+        self._abort_if_unique_id_configured(updates={CONF_HOST: host})
 
         # Extract friendly name from SSDP upnp data for discovery UI
         friendly_name = discovery_info.upnp.get("friendlyName") if discovery_info.upnp else None
@@ -228,7 +232,7 @@ class EnodeConfigFlow(ConfigFlow, domain=DOMAIN):
                 ): cv.port,
                 vol.Optional(CONF_TELNET_PORT, default=DEFAULT_TELNET_PORT): cv.port,
                 vol.Optional(CONF_USERNAME, default=DEFAULT_USERNAME): str,
-                vol.Required(CONF_PASSWORD, default=DEFAULT_PASSWORD): str
+                vol.Required(CONF_PASSWORD, default=DEFAULT_PASSWORD): _PASSWORD_SELECTOR,
             }
         )
 
@@ -288,7 +292,7 @@ class EnodeConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(
                 {
                     vol.Optional(CONF_USERNAME, default=entry.data.get(CONF_USERNAME, "")): str,
-                    vol.Required(CONF_PASSWORD, default=""): str,
+                    vol.Required(CONF_PASSWORD, default=""): _PASSWORD_SELECTOR,
                 }
             ),
             errors=errors,
